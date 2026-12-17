@@ -1,26 +1,383 @@
 @import "tailwindcss";
 
+/*
+  Regulars tokens.
+  Cool envelope paper and ballpoint-navy ink: the look of the receipts and notes a family keeps.
+  One colour means "kept going back": green is used only for regulars and vouches.
+    violet = the AI did this step
+    amber  = held back (health), never shared
+    grey   = skipped, never read
+  Receipt slips are the only place a monospace face appears.
+*/
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --paper: #f1f4f8;
+  --card: #ffffff;
+  --slip: #fffdf8;
+  --ink: #1a2140;
+  --ink-2: #3f4766;
+  --muted: #646b87;
+  --rule: #d8dee9;
+  --rule-2: #c3cbda;
+  --navy: #1a2140;
+  --navy-2: #263058;
+  --navy-ink: #eef1fa;
+  --navy-muted: #a9b1cf;
+
+  --keep: #187a55;
+  --keep-deep: #0f5a3e;
+  --keep-tint: #dcf0e6;
+
+  --ai: #5a47c8;
+  --ai-tint: #ece9fb;
+
+  --hold: #9c5a06;
+  --hold-tint: #fbeed7;
+
+  --skip: #8a90a6;
+  --flag: #b5372a;
+  --flag-tint: #fbe7e4;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-slip: var(--slip);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-rule: var(--rule);
+  --color-rule-2: var(--rule-2);
+  --color-navy: var(--navy);
+  --color-navy-2: var(--navy-2);
+  --color-navy-ink: var(--navy-ink);
+  --color-navy-muted: var(--navy-muted);
+  --color-keep: var(--keep);
+  --color-keep-deep: var(--keep-deep);
+  --color-keep-tint: var(--keep-tint);
+  --color-ai: var(--ai);
+  --color-ai-tint: var(--ai-tint);
+  --color-hold: var(--hold);
+  --color-hold-tint: var(--hold-tint);
+  --color-skip: var(--skip);
+  --color-flag: var(--flag);
+  --color-flag-tint: var(--flag-tint);
+  --font-sans: var(--font-bricolage);
+  --font-mono: var(--font-plex-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+  font-variation-settings: "opsz" 14, "wdth" 100;
+}
+
+/* Headlines: Bricolage at its display optical size, a little condensed. */
+.display {
+  font-variation-settings: "opsz" 96, "wdth" 84;
+  letter-spacing: -0.025em;
+  line-height: 0.98;
+}
+
+.heading {
+  font-variation-settings: "opsz" 48, "wdth" 90;
+  letter-spacing: -0.015em;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ai);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* A receipt slip: thermal paper with a torn bottom edge. */
+.slip {
+  background: var(--slip);
+  font-family: var(--font-plex-mono), ui-monospace, monospace;
+  --tear: 7px;
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(var(--tear) * 2) 100%;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(var(--tear) * 2) 100%;
+  padding-bottom: calc(var(--tear) + 0.75rem);
+}
+
+/* Tally strokes draw themselves once, when a card first appears. */
+@keyframes stroke-in {
+  from {
+    stroke-dashoffset: var(--len, 40);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.tally-draw line {
+  stroke-dasharray: var(--len, 40);
+  stroke-dashoffset: var(--len, 40);
+  animation: stroke-in 0.18s ease-out forwards;
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.row-in {
+  animation: row-in 0.25s ease-out both;
+}
+
+@keyframes reading {
+  50% {
+    opacity: 0.45;
+  }
+}
+.reading {
+  animation: reading 1.1s ease-in-out infinite;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+}
+
+/* ---------- The finder map (/find) ---------- */
+
+/* A provider pin: a round head with their initials on a short stem, dropping in when found. */
+@keyframes pin-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-46px) scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(4px) scale(1.04);
+  }
+  80% {
+    transform: translateY(-2px) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pin-pulse {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+.rg-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+}
+.rg-pin > * {
+  animation: pin-drop 0.62s cubic-bezier(0.2, 0.9, 0.3, 1.2) var(--d, 0ms) both;
+}
+.rg-pin-head {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow: 0 6px 18px -4px rgb(11 18 48 / 0.55);
+  transition:
+    transform 0.25s ease,
+    background 0.25s ease;
+}
+.rg-pin-head::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  border-right: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  transform: translateX(-50%) rotate(45deg);
+  border-bottom-right-radius: 2px;
+}
+.rg-pin-ini {
+  position: relative;
+  z-index: 1;
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.02em;
+  font-variation-settings: "opsz" 24, "wdth" 90;
+}
+.rg-pin-name {
+  margin-top: 9px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgb(11 18 48 / 0.78);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.rg-pin[data-best="true"] .rg-pin-head,
+.rg-pin[data-selected="true"] .rg-pin-head {
+  background: var(--keep);
+  color: #fff;
+  border-color: #fff;
+}
+.rg-pin[data-best="true"] .rg-pin-head::after,
+.rg-pin[data-selected="true"] .rg-pin-head::after {
+  border-color: #fff;
+}
+.rg-pin[data-selected="true"] .rg-pin-head {
+  transform: scale(1.22);
+}
+.rg-pin[data-selected="true"] .rg-pin-head::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 999px;
+  border: 2px solid #34d399;
+  animation: pin-pulse 1.6s ease-out infinite;
+}
+.rg-pin:hover .rg-pin-head {
+  transform: scale(1.12);
+}
+.rg-pin[data-selected="true"]:hover .rg-pin-head {
+  transform: scale(1.22);
+}
+
+/* Your home: the centre of every search. */
+.rg-home {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.rg-home-dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  border: 2.5px solid #fff;
+  box-shadow: 0 4px 14px -2px rgb(11 18 48 / 0.6);
+}
+.rg-home-dot svg {
+  width: 15px;
+  height: 15px;
+}
+.rg-home-ring {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: rgb(52 211 153 / 0.45);
+  animation: pin-pulse 2.2s ease-out infinite;
+}
+.rg-home-label {
+  position: absolute;
+  top: 34px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.rg-school span {
+  display: block;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.92);
+  color: var(--ink);
+  font-size: 0.7rem;
+  font-weight: 700;
+  border-bottom: 3px solid var(--ai);
+  box-shadow: 0 4px 12px -4px rgb(11 18 48 / 0.5);
+  white-space: nowrap;
+}
+
+/* Floating panels over the map. */
+.glass {
+  background: rgb(255 255 255 / 0.9);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow:
+    0 0 0 1px rgb(26 33 64 / 0.08),
+    0 18px 50px -18px rgb(11 18 48 / 0.55);
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.sheet-in {
+  animation: sheet-in 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (min-width: 1024px) {
+  .sheet-in {
+    animation-name: panel-in;
+  }
+}
+.mapboxgl-ctrl-bottom-left,
+.mapboxgl-ctrl-bottom-right {
+  opacity: 0.7;
 }
